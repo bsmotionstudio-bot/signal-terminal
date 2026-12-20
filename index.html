@@ -4,9 +4,9 @@
 @media(max-width:800px){main{padding:13px}.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.cards button{padding:11px}.price{font-size:20px}article{padding:14px}h1{font-size:22px}canvas{height:215px}.cards small{font-size:11px}.logo{font-size:17px}header{padding-bottom:12px}}
 </style>
 <main><header><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#58e2bf"/><path d="M7 23L14 15 20 20 29 10" stroke="#092621" stroke-width="3" fill="none"/></svg>Signal Terminal <small>v64</small></div><div id="top"><span id="stamp">Połącz skaner</span><button id="forget" hidden>Rozłącz</button><button hidden id="refresh">Odśwież</button></div></header>
-<p id="error" hidden>Brak świeżych danych. Sprawdź Tailscale i połączenie z serwerem. Ponawiam co 5 sekund.</p>
-<h1>Co robi skaner?</h1><div id="basic"><article><h2>Połącz prywatny podgląd</h2><p>Włącz Tailscale. Podaj adres HTTPS uzyskany podczas konfiguracji serwera. Adres zostanie zapamiętany w tej przeglądarce.</p>
-<form id="connect"><input type="url" required id="source" placeholder="https://nazwa.siec.ts.net" aria-label="Adres serwera Tailscale" style="background:#0b1017;color:white;padding:13px;border:1px solid #53667c;border-radius:8px;width:min(100%,370px);font:inherit"> <button class="on">Połącz</button></form>
+<p id="error" hidden>Brak świeżych danych. Sprawdź kod i połączenie z serwerem. Ponawiam co 5 sekund.</p>
+<h1>Co robi skaner?</h1><div id="basic"><article><h2>Połącz prywatny podgląd</h2><p>Wklej prywatny kod z terminala Google Cloud. Na własnym urządzeniu możesz go zapamiętać. Nie przesyłaj kodu innym osobom.</p>
+<form id="connect"><input type="password" autocomplete="off" required id="source" placeholder="Kod połączenia" aria-label="Kod połączenia" style="background:#0b1017;color:white;padding:13px;border:1px solid #53667c;border-radius:8px;width:min(100%,370px);font:inherit"> <button class="on">Połącz</button><p><label><input id="remember" type="checkbox"> Zapamiętaj na tym urządzeniu</label></p></form>
 <p id="info" class="amber"></p><noscript>Włącz JavaScript, aby załadować dane skanera.</noscript></article></div><section id="dynamic" hidden><div id="cards" class="cards"></div>
 <div class="grid"><div><article><nav><h2 id="symbol">Wykres</h2><div class="tf" id="tf"></div></nav><div id="summary" class="sub"></div><canvas id="chart" aria-label="Wykres świecowy Capital.com"></canvas><div id="tip" class="sub"></div><div class="row"><small>Capital.com · Bid · ostatnia świeca może być otwarta</small></div></article>
 <article id="analysis"></article></div><div><article id="why"></article><article id="levels"></article><article id="news"></article></div></div>
@@ -50,20 +50,32 @@ $('cards').onclick=e=>{let b=e.target.closest('button');if(b){sel=+b.dataset.id;
 $('tf').onclick=e=>{if(e.target.tagName==='BUTTON'){tf=e.target.textContent;render()}}
 $('filter').onclick=()=>{only=!only;$('filter').textContent=only?'Wszystkie skanery':'Tylko wybrany skaner';render()}
 window.onresize=()=>{if(data)draw()}
-async function poll(){if(busy||!source)return;busy=true;const c=new AbortController(),timer=setTimeout(()=>c.abort(),6000);try{const r=await fetch(source+'/stan',{credentials:'omit',redirect:'error',cache:'no-store',signal:c.signal});if(!r.ok)throw Error();const next=await r.json();if(!next.items?.length||!Number.isFinite(next.now)||Math.abs(Date.now()/1000-next.now)>90)throw Error();data=next;render();$('error').hidden=true}catch{$('error').hidden=false;$('stamp').textContent='Rozłączono';document.querySelectorAll('#cards small,#why span').forEach(e=>{e.textContent='Brak połączenia';e.className='amber'})}finally{clearTimeout(timer);busy=false}}
-let source=''
+async function poll(){if(busy||!source)return;busy=true;const c=new AbortController(),timer=setTimeout(()=>c.abort(),6000);try{const r=await fetch(source+'/stan',{credentials:'omit',redirect:'error',cache:'no-store',signal:c.signal});if(!r.ok)throw Error();const next=await decode(r);if(!next.items?.length||!Number.isFinite(next.now)||Math.abs(Date.now()/1000-next.now)>90)throw Error();data=next;render();if($('remember').checked){try{localStorage.setItem('signal-terminal-server',$('source').value)}catch{}}$('error').hidden=true}catch{$('error').hidden=false;$('stamp').textContent='Rozłączono';document.querySelectorAll('#cards small,#why span').forEach(e=>{e.textContent='Brak połączenia';e.className='amber'})}finally{clearTimeout(timer);busy=false}}
+let source='',secret=null
+async function decode(r){
+ if(!secret)return r.json()
+ const raw=new Uint8Array(await r.arrayBuffer())
+ const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['decrypt'])
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))
+ return JSON.parse(new TextDecoder().decode(plain))
+}
 function connect(value){
  try{
- const u=new URL(value)
- if(u.protocol!=='https:'||!/^([a-z0-9-]+[.])+ts[.]net$/.test(u.hostname)||u.username||u.password||u.port||u.pathname!=='/'||u.search||u.hash)throw Error()
+ const u=new URL(value.trim())
+ if(u.protocol!=='https:'||u.username||u.password||u.port||u.pathname!=='/'||u.search)throw Error()
+ if(/^[a-z0-9-]+[.]trycloudflare[.]com$/.test(u.hostname)){
+  const bytes=Uint8Array.from(atob(u.hash.slice(1)),c=>c.charCodeAt(0))
+  if(bytes.length!==32)throw Error()
+  secret=bytes
+ }else if(/^([a-z0-9-]+[.])+ts[.]net$/.test(u.hostname)&&!u.hash)secret=null
+ else throw Error()
  source=u.origin
- }catch{$('info').textContent='Wpisz adres HTTPS kończący się na .ts.net, bez ścieżki.';return}
- try{localStorage.setItem('signal-terminal-server',source)}catch{}
- $('source').value=source;$('forget').hidden=false;$('stamp').textContent='Pobieranie stanu…';poll()
+ }catch{$('info').textContent='Niepełny kod. Skopiuj cały wiersz z terminala.';return}
+ $('source').value=value;$('forget').hidden=false;$('stamp').textContent='Pobieranie stanu…';poll()
 }
 $('connect').onsubmit=e=>{e.preventDefault();if(!busy)connect($('source').value)}
 $('forget').onclick=()=>{try{localStorage.removeItem('signal-terminal-server')}catch{}location.reload()}
-try{let v=localStorage.getItem('signal-terminal-server');if(v)connect(v)}catch{}
+try{let v=localStorage.getItem('signal-terminal-server');if(v){$('remember').checked=true;connect(v)}}catch{}
 
 if(mode==='na żywo' && /^https?:$/.test(location.protocol)){
  $('refresh').hidden=false;$('refresh').onclick=poll;
