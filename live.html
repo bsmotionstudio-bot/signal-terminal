@@ -3,10 +3,10 @@
 *{box-sizing:border-box}body{margin:0;background:#0b1017;color:#edf2fa;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;--line:#283341;--mint:#58e2bf;--red:#ff8792;--muted:#a2b1c6}main{max-width:1180px;margin:auto;padding:22px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:20px;border-bottom:1px solid var(--line)}.logo{display:flex;align-items:center;gap:10px;font-weight:730;font-size:19px;letter-spacing:-.7px}small,.sub,footer{font-size:12px;color:var(--muted)}h1{font-size:26px;letter-spacing:-.9px;margin:21px 0 14px}h2{font-size:16px;margin:0}button{background:#1b2635;border:1px solid transparent;color:#bcc9dc;border-radius:8px;font:inherit;cursor:pointer;padding:7px 12px}button:hover,button:focus-visible{border-color:var(--mint)}button.on{color:var(--mint);background:#14312f;border-color:#32746a}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.cards button{text-align:left;padding:15px;border:1px solid var(--line);background:#121b27;color:white;border-radius:14px;min-width:0}.cards button.on{border-color:var(--mint);background:#102a2a}.price{font-size:23px;font-weight:650;letter-spacing:-.6px;margin:6px 0}.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:14px;margin:16px 0}article{background:#121b27;border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;overflow-wrap:anywhere}article+article{margin-top:14px}.green{color:var(--mint)}.red{color:var(--red)}.amber{color:#ffd084}#stamp{font-size:13px}.tf{display:flex;gap:4px}.tf button{font-size:12px;padding:5px 9px}.note{border-left:3px solid #65adff;padding:9px 13px;background:#192739;margin:14px 0;border-radius:0 8px 8px 0}.item{padding:10px 0;border-top:1px solid var(--line);margin-top:7px}.trend{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.trend span{background:#0d1520;padding:7px 11px;border-radius:8px}.wrap{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}td,th{padding:11px 9px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted);font-weight:500}footer{margin-top:18px}canvas{width:100%;height:265px;display:block;margin:10px 0}#error{background:#642635;padding:12px}#tip{min-height:20px}#top{display:flex;align-items:center;gap:10px}
 @media(max-width:800px){main{padding:13px}.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.cards button{padding:11px}.price{font-size:20px}article{padding:14px}h1{font-size:22px}canvas{height:215px}.cards small{font-size:11px}.logo{font-size:17px}header{padding-bottom:12px}}
 </style>
-<main><header><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#58e2bf"/><path d="M7 23L14 15 20 20 29 10" stroke="#092621" stroke-width="3" fill="none"/></svg>Signal Terminal <small>v64</small></div><div id="top"><span id="stamp">Połącz skaner</span><button id="forget" hidden>Rozłącz</button><button hidden id="refresh">Odśwież</button></div></header>
+<main><header><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#58e2bf"/><path d="M7 23L14 15 20 20 29 10" stroke="#092621" stroke-width="3" fill="none"/></svg>Signal Terminal <small>v64.1</small></div><div id="top"><span id="stamp">Połącz skaner</span><button id="forget" hidden>Rozłącz</button><button hidden id="refresh">Odśwież</button></div></header>
 <p id="error" hidden>Brak świeżych danych. Sprawdź kod i połączenie z serwerem. Ponawiam co 5 sekund.</p>
 <h1>Co robi skaner?</h1><div id="basic"><article><h2>Połącz skaner · Cloudflare</h2><p>Wklej prywatny kod z terminala Google Cloud. Na własnym urządzeniu możesz go zapamiętać. Nie przesyłaj kodu innym osobom.</p>
-<form id="connect"><input type="password" autocomplete="off" required id="source" placeholder="Cały kod z SSH, razem z # i kluczem" aria-label="Kod połączenia" style="background:#0b1017;color:white;padding:13px;border:1px solid #53667c;border-radius:8px;width:min(100%,370px);font:inherit"> <button class="on">Połącz</button><p><label><input id="remember" type="checkbox"> Zapamiętaj na tym urządzeniu</label></p></form>
+<form id="connect"><input type="password" autocomplete="off" required id="source" placeholder="Pełny kod z SSH" aria-label="Kod połączenia" style="background:#0b1017;color:white;padding:13px;border:1px solid #53667c;border-radius:8px;width:min(100%,370px);font:inherit"> <button class="on">Połącz</button><p><label><input id="remember" type="checkbox"> Zapamiętaj na tym urządzeniu</label></p></form>
 <p id="info" class="amber"></p><noscript>Włącz JavaScript, aby załadować dane skanera.</noscript></article></div><section id="dynamic" hidden><div id="cards" class="cards"></div>
 <div class="grid"><div><article><nav><h2 id="symbol">Wykres</h2><div class="tf" id="tf"></div></nav><div id="summary" class="sub"></div><canvas id="chart" aria-label="Wykres świecowy Capital.com"></canvas><div id="tip" class="sub"></div><div class="row"><small>Capital.com · Bid · ostatnia świeca może być otwarta</small></div></article>
 <article id="analysis"></article></div><div><article id="why"></article><article id="levels"></article><article id="news"></article></div></div>
@@ -36,7 +36,7 @@ function render(){
  $('summary').textContent='Bid '+fmt(s.raw?.[0])+'   /   Ask '+fmt(s.raw?.[1])+'   ·   Spread '+fmt(s.raw?s.raw[1]-s.raw[0]:null)
  $('tf').innerHTML=['M5','M15','H1'].map(k=>'<button class="'+(k===tf?'on':'')+'">'+k+'</button>').join('')
  $('why').innerHTML='<h2>Stan skanera</h2><div class="note"><b>'+esc(s.stage)+'</b><br>'+esc(s.detail)+'</div>'+esc(s.diag)+'<div class="item"><span class="'+(s.online?'green':'amber')+'">'+(s.online?(mode==='na żywo'?'● Świeże notowania':'● Dane z chwili raportu'):'● Brak bieżących notowań')+'</span><br>Ostatni odczyt '+clock(s.at)+'<br>'+(s.training?'Trwa trening modelu':'Znacznik treningu '+clock(s.trained,true))+'</div>'
- $('levels').innerHTML='<h2>'+(sig?'Sygnał #'+sig.id:s.pending?'Potwierdzanie '+esc(s.pending):'Brak otwartego sygnału')+'</h2>'+(sig?'<div class="note">'+(s.observation?'Tylko obserwacja · ':'')+esc(sig.direction)+' · '+fmt(sig.entry)+'<br>SL '+fmt(sig.sl)+' · TP '+fmt(sig.tp)+'</div>':'')+'<p>Szacunek SELL / BUY<br>'+fmt(s.estimated?.[0])+' / '+fmt(s.estimated?.[1])+'</p><small>Kalibracja: '+esc(s.cal||'brak')+' · czas serwera</small>'
+ $('levels').innerHTML='<h2>'+(sig?'Sygnał #'+esc(sig.id):s.pending?'Potwierdzanie '+esc(s.pending):'Brak otwartego sygnału')+'</h2>'+(sig?'<div class="note">'+(s.observation?'Tylko obserwacja · ':'')+esc(sig.direction)+' · '+fmt(sig.entry)+'<br>SL '+fmt(sig.sl)+' · TP '+fmt(sig.tp)+'</div>':'')+'<p>Szacunek SELL / BUY<br>'+fmt(s.estimated?.[0])+' / '+fmt(s.estimated?.[1])+'</p><small>Kalibracja: '+esc(s.cal||'brak')+' · czas serwera</small>'
  $('news').innerHTML='<h2>Kalendarz USA</h2><p class="amber">'+esc(s.news.title)+'</p>'+esc(s.news.text)
  const checks=s.confirm||s.checks?.items||[]
  $('analysis').innerHTML='<h2>Trendy i warunki</h2><div class="trend">'+Object.entries(s.trends).map(([k,v])=>'<span class="'+(v>0?'green':v<0?'red':'')+'">'+esc(k)+' '+(v>0?'↗':v<0?'↘':'→')+'</span>').join('')+'</div>'+(s.confirm?'Potwierdzenie wejścia':s.checks?'Korekta M5 · '+esc(s.checks.side)+' · ocena '+esc(s.checks.score):'Brak bieżącej listy warunków')+checks.map(c=>'<div class="item row">'+esc(c.name)+'<b class="'+(c.ok?'green':'amber')+'">'+(c.ok?'✓ Tak':'Nie')+'</b></div>').join('')
@@ -50,7 +50,38 @@ $('cards').onclick=e=>{let b=e.target.closest('button');if(b){sel=+b.dataset.id;
 $('tf').onclick=e=>{if(e.target.tagName==='BUTTON'){tf=e.target.textContent;render()}}
 $('filter').onclick=()=>{only=!only;$('filter').textContent=only?'Wszystkie skanery':'Tylko wybrany skaner';render()}
 window.onresize=()=>{if(data)draw()}
-async function poll(){if(busy||!source)return;busy=true;const c=new AbortController(),timer=setTimeout(()=>c.abort(),6000);try{const r=await fetch(source+'/stan',{credentials:'omit',redirect:'error',cache:'no-store',signal:c.signal});if(!r.ok)throw Error();const next=await decode(r);if(!next.items?.length||!Number.isFinite(next.now)||Math.abs(Date.now()/1000-next.now)>90)throw Error();data=next;render();if($('remember').checked){try{localStorage.setItem('signal-terminal-server',$('source').value)}catch{}}$('error').hidden=true}catch{$('error').hidden=false;$('stamp').textContent='Rozłączono';document.querySelectorAll('#cards small,#why span').forEach(e=>{e.textContent='Brak połączenia';e.className='amber'})}finally{clearTimeout(timer);busy=false}}
+let controller=null
+async function poll(){
+ if(busy||!source)return
+ busy=true
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000)
+ controller=c
+ let msg='E1 · Nie można połączyć się z tunelem. Sprawdź aktualny kod w SSH i spróbuj na innej sieci.'
+ try{
+  const r=await fetch(source+'/stan',{credentials:'omit',redirect:'error',cache:'no-store',signal:c.signal})
+  if(!r.ok){msg='E2 · Serwer odpowiedział HTTP '+r.status+'. Sprawdź usługi w Google Cloud.';throw Error()}
+  msg='E3 · Nie można odczytać danych. Skopiuj cały aktualny kod razem z częścią po #.'
+  const next=await decode(r)
+  if(controller!==c)return
+  msg='E4 · Niepełny stan skanera.'
+  if(!next.items?.length||!Number.isFinite(next.now))throw Error()
+  const delay=Math.round(Date.now()/1000-next.now)
+  if(Math.abs(delay)>90){
+   msg='E5 · Różnica czasu wynosi '+Math.abs(delay)+' s. Sprawdź automatyczną datę i godzinę urządzenia i zegar serwera.'
+   throw Error()
+  }
+  msg='E6 · Pobrano dane, ale nie udało się wyświetlić wykresu.'
+  data=next;render()
+  if($('remember').checked){try{localStorage.setItem('signal-terminal-server',$('source').value)}catch{}}
+  $('error').hidden=true
+ }catch{
+  if(controller!==c)return
+  if(c.signal.aborted)msg='E7 · Tunel nie odpowiedział przez 12 sekund.'
+  $('error').textContent=msg+' Ponawiam automatycznie.'
+  $('error').hidden=false;$('stamp').textContent='Rozłączono'
+  $('dynamic').hidden=true;$('basic').hidden=false
+ }finally{clearTimeout(timer);if(controller===c)busy=false}
+}
 let source='',secret=null
 async function decode(r){
  if(!secret)return r.json()
@@ -60,6 +91,9 @@ async function decode(r){
  return JSON.parse(new TextDecoder().decode(plain))
 }
 function connect(value){
+ controller?.abort();controller=null;busy=false;source='';secret=null
+ $('error').hidden=true;$('info').textContent=''
+ value=value.replace(/\s/g,'')
  try{
  const u=new URL(value.trim())
  if(u.protocol!=='https:'||u.username||u.password||u.port||u.pathname!=='/'||u.search)throw Error()
@@ -73,8 +107,9 @@ function connect(value){
  }catch{$('info').textContent='Niepełny kod. Skopiuj cały wiersz z terminala.';return}
  $('source').value=value;$('forget').hidden=false;$('stamp').textContent='Pobieranie stanu…';poll()
 }
-$('connect').onsubmit=e=>{e.preventDefault();if(!busy)connect($('source').value)}
+$('connect').onsubmit=e=>{e.preventDefault();connect($('source').value)}
 $('forget').onclick=()=>{try{localStorage.removeItem('signal-terminal-server')}catch{}location.reload()}
+$('source').oninput=()=>{controller?.abort();controller=null;busy=false;source='';$('error').hidden=true}
 try{let v=localStorage.getItem('signal-terminal-server');if(v){$('remember').checked=true;connect(v)}}catch{}
 
 if(mode==='na żywo' && /^https?:$/.test(location.protocol)){
